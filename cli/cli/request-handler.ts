@@ -2,7 +2,7 @@
 // checks (auth, outside-base, static, SSR) can be unit tested.
 
 import { checkBasicAuth, SERVE_HARDENED_HEADERS } from './basic-auth.ts';
-import { outsideBaseResponse } from './base-path-url.ts';
+import { stripBase } from './base-path-url.ts';
 
 export interface RequestHandlerOptions<S> {
 	isServe: boolean;
@@ -44,4 +44,20 @@ export function createRequestHandler<S>(opts: RequestHandlerOptions<S>) {
 		// Fall through to SvelteKit SSR
 		return respond(req, server);
 	};
+}
+
+/**
+ * Response for a request outside the base, or null when the request is inside
+ * it (or the build has no base). SvelteKit 404s these itself, but before its
+ * `handle` hook runs, so without this they'd miss the hardened headers.
+ * `GET /` redirects to the app so a bare host still lands somewhere useful.
+ */
+export function outsideBaseResponse(req: Request, base: string): Response | null {
+	if (!base) return null;
+	const { pathname } = new URL(req.url);
+	if (stripBase(pathname, base) !== null) return null;
+	if (pathname === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
+		return new Response(null, { status: 302, headers: { Location: `${base}/` } });
+	}
+	return new Response('Not Found', { status: 404, headers: { ...SERVE_HARDENED_HEADERS } });
 }

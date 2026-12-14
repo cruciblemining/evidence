@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isServeDisabledPath, outsideBaseResponse, stripBase } from './base-path-url.ts';
+import { isServeDisabledPath, stripBase } from './base-path-url.ts';
 
 describe('stripBase', () => {
 	it('returns the path unchanged with no base', () => {
@@ -60,41 +60,4 @@ describe('isServeDisabledPath', () => {
 		expect(isServeDisabledPath('/reportsx/api/switch-org', '/reports')).toBe(true);
 		expect(isServeDisabledPath('/api/switch-org', '/reports')).toBe(true);
 	});
-});
-
-describe('outsideBaseResponse', () => {
-	const req = (path: string, method = 'GET') => new Request(`http://localhost${path}`, { method });
-
-	it('does nothing without a base', () => {
-		expect(outsideBaseResponse(req('/'), '')).toBeNull();
-		expect(outsideBaseResponse(req('/other'), '')).toBeNull();
-	});
-
-	it('redirects GET / to the base', () => {
-		const res = outsideBaseResponse(req('/'), '/reports')!;
-		expect(res.status).toBe(302);
-		expect(res.headers.get('Location')).toBe('/reports/');
-	});
-
-	it.each(['/other', '/reportsx', '/reportsx/api/switch-org', '/_app/immutable/x.js'])(
-		'404s %s with hardened headers',
-		(path) => {
-			const res = outsideBaseResponse(req(path), '/reports')!;
-			expect(res.status).toBe(404);
-			expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
-			expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
-			expect(res.headers.get('X-Frame-Options')).toBe('DENY');
-		}
-	);
-
-	it('404s non-GET requests to /', () => {
-		expect(outsideBaseResponse(req('/', 'POST'), '/reports')!.status).toBe(404);
-	});
-
-	it.each(['/reports', '/reports/', '/reports/detail', '/reports/_app/immutable/x.js'])(
-		'leaves %s to the app',
-		(path) => {
-			expect(outsideBaseResponse(req(path), '/reports')).toBeNull();
-		}
-	);
 });

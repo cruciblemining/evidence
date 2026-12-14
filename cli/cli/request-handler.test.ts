@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createRequestHandler } from './request-handler.ts';
+import { createRequestHandler, outsideBaseResponse } from './request-handler.ts';
 
 const AUTH = `Basic ${Buffer.from('u:p').toString('base64')}`;
 
@@ -95,4 +95,41 @@ describe('root build', () => {
 		await get('/other');
 		expect(respond).toHaveBeenCalledOnce();
 	});
+});
+
+describe('outsideBaseResponse', () => {
+	const req = (path: string, method = 'GET') => new Request(`http://localhost${path}`, { method });
+
+	it('does nothing without a base', () => {
+		expect(outsideBaseResponse(req('/'), '')).toBeNull();
+		expect(outsideBaseResponse(req('/other'), '')).toBeNull();
+	});
+
+	it('redirects GET / to the base', () => {
+		const res = outsideBaseResponse(req('/'), '/reports')!;
+		expect(res.status).toBe(302);
+		expect(res.headers.get('Location')).toBe('/reports/');
+	});
+
+	it.each(['/other', '/reportsx', '/reportsx/api/switch-org', '/_app/immutable/x.js'])(
+		'404s %s with hardened headers',
+		(path) => {
+			const res = outsideBaseResponse(req(path), '/reports')!;
+			expect(res.status).toBe(404);
+			expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff');
+			expect(res.headers.get('Referrer-Policy')).toBe('no-referrer');
+			expect(res.headers.get('X-Frame-Options')).toBe('DENY');
+		}
+	);
+
+	it('404s non-GET requests to /', () => {
+		expect(outsideBaseResponse(req('/', 'POST'), '/reports')!.status).toBe(404);
+	});
+
+	it.each(['/reports', '/reports/', '/reports/detail', '/reports/_app/immutable/x.js'])(
+		'leaves %s to the app',
+		(path) => {
+			expect(outsideBaseResponse(req(path), '/reports')).toBeNull();
+		}
+	);
 });

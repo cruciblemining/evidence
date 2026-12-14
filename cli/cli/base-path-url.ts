@@ -1,8 +1,6 @@
 // Request-path handling for builds served under a base path (EVIDENCE_BASE_PATH).
-// Shared by the SvelteKit hooks (via $cli) and the Bun server in server.ts,
-// which runs before SvelteKit and owns requests outside the base.
-
-import { SERVE_HARDENED_HEADERS } from './basic-auth.ts';
+// Shared by the SvelteKit app (via $cli, client and server) and the Bun server
+// in server.ts. No imports: the client bundle pulls this in.
 
 /**
  * The path below `base`, or null when `pathname` is outside it. Matches on a
@@ -44,20 +42,4 @@ export function isServeDisabledPath(pathname: string, base: string): boolean {
 		return true;
 	}
 	return SERVE_DISABLED_PATHS.some((p) => decoded === p || decoded.startsWith(`${p}/`));
-}
-
-/**
- * Response for a request outside the base, or null when the request is inside
- * it (or the build has no base). SvelteKit 404s these itself, but before its
- * `handle` hook runs, so without this they'd miss the hardened headers.
- * `GET /` redirects to the app so a bare host still lands somewhere useful.
- */
-export function outsideBaseResponse(req: Request, base: string): Response | null {
-	if (!base) return null;
-	const { pathname } = new URL(req.url);
-	if (stripBase(pathname, base) !== null) return null;
-	if (pathname === '/' && (req.method === 'GET' || req.method === 'HEAD')) {
-		return new Response(null, { status: 302, headers: { Location: `${base}/` } });
-	}
-	return new Response('Not Found', { status: 404, headers: { ...SERVE_HARDENED_HEADERS } });
 }
