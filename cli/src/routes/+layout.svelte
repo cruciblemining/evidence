@@ -37,6 +37,7 @@
 	import { invalidateAll } from '$app/navigation';
 	import { base, resolve } from '$app/paths';
 	import { reportFilename } from '$lib/report-filename';
+	import { stripBase } from '$cli/base-path-url';
 	import { onMount } from 'svelte';
 	import { generateThemeCSS } from '@evidence/core/theme/theme-css-helper';
 	import { setThemeContext } from '@evidence/core/theme/theme.context.svelte';
@@ -72,7 +73,14 @@
 	const fs = createFullscreen();
 
 	const navTree = $derived(buildNavTreeFromFlat(data.navItems));
-	setPageListContext(async () => navTreeToPageEntries(navTree, null));
+	// evidence.pages() paths are project paths: authors pass them to <a href> or
+	// evidence.navigate(), which add the base, so the sidebar's base is removed.
+	setPageListContext(async () =>
+		navTreeToPageEntries(navTree, null).map((p) => ({
+			...p,
+			path: stripBase(p.path, base) ?? p.path
+		}))
+	);
 
 	// Dev poll: user content is read at runtime, not in Vite's module graph, so HMR can't see it.
 	// Serve mode ships immutable content (restart to refresh), so no poll.
@@ -208,7 +216,10 @@
 				class="**:data-[sidebar=sidebar]:bg-background **:data-[sidebar=sidebar]:border-0 [&>div:not([data-sidebar=sidebar])]:border-r-0"
 			>
 				<Sidebar.Header class="h-12 justify-center">
-					<a href={resolve('/')} class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight">
+					<a
+						href={resolve('/')}
+						class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight"
+					>
 						<p class="text-base font-medium">{orgDisplayName ?? 'Evidence'}</p>
 					</a>
 				</Sidebar.Header>

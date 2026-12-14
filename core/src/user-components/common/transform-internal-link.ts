@@ -6,6 +6,8 @@
  * Dimension/row links use the format /<path> (page-relative, no project slug).
  */
 
+import { resolveAuthorUrl } from '../../utils/author-url';
+
 /**
  * Returns true if the href is an internal link (not a fully qualified URL).
  */
@@ -56,6 +58,7 @@ export type TransformOptions = {
  * Published: resolves to /{orgId}/{projectSlug}/[~branch/]{path}
  * Preview: resolves to /preview/working/{orgId}/{projectSlug}/{branch}/{path}
  * Edit: sets linkPreviewPath query param to show linked page in preview pane
+ * No context (CLI): a root-relative href gains the app's base path, if any
  *
  * External links are returned unchanged.
  */
@@ -135,7 +138,7 @@ export function transformInternalLink(
 		}
 	}
 
-	return href;
+	return resolveAuthorUrl(href);
 }
 
 /**
