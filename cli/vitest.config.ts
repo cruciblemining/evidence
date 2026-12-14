@@ -51,7 +51,7 @@ export default defineConfig({
 		]
 	},
 	test: {
-		include: ['cli/**/*.test.ts', 'src/**/*.test.ts'],
+		include: ['cli/**/*.test.ts', 'src/**/*.test.ts', 'docker/**/*.test.ts'],
 		globals: true,
 		environment: 'node'
 	}
