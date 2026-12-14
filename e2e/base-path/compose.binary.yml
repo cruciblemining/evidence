@@ -1,0 +1,31 @@
+# App under test: a CLI binary built on the host (scripts/run.mjs), run in a
+# plain Debian container.
+services:
+  app:
+    image: debian:bookworm-slim
+    user: '10001'
+    working_dir: /project
+    volumes:
+      - ${E2E_BINARY:?}:/usr/local/bin/evidence:ro
+    entrypoint: ['/usr/local/bin/evidence']
+    command: ['serve', '--host', '0.0.0.0', '--no-open', '--port', '3000']
+
+  # `evidence dev` from the same binary, started on demand by the dev test.
+  dev:
+    profiles: ['dev']
+    image: debian:bookworm-slim
+    user: '10001'
+    working_dir: /project
+    environment:
+      EVIDENCE_TELEMETRY_DISABLED: '1'
+      HOME: /tmp
+    volumes:
+      - ./fixture:/project:ro
+      - ${E2E_BINARY:?}:/usr/local/bin/evidence:ro
+    entrypoint: ['/usr/local/bin/evidence']
+    command: ['dev', '--host', '0.0.0.0', '--no-open', '--port', '3000']
+    ports:
+      - '127.0.0.1:${E2E_DEV_PORT:?}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy

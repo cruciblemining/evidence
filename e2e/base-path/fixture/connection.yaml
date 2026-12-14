@@ -1,0 +1,8 @@
+# Postgres service from the e2e compose stack (compose.yml).
+type: postgres
+host: postgres
+port: 5432
+user: evidence
+password: evidence
+database: evidence
+sslmode: disable

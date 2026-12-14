@@ -1,0 +1,10 @@
+# App under test: the evidence-serve image, base path set at container start.
+# Read-only root filesystem with a writable /tmp, as the image supports.
+services:
+  app:
+    image: ${E2E_IMAGE:?}
+    environment:
+      EVIDENCE_BASE_PATH: ${E2E_BASE_PATH-}
+    read_only: true
+    tmpfs:
+      - /tmp
