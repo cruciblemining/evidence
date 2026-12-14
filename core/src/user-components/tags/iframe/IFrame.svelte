@@ -8,6 +8,7 @@
 	import { createResolvers } from '../../common/use-variable-processing';
 	import { sanitizeUrl } from '../../common/transform-internal-link';
 	import { safeIframeAttrs } from './safe-attrs';
+	import { resolveAuthorUrl } from '../../../utils/author-url';
 
 	let props: UserComponentProps<typeof schema> = $props();
 
@@ -27,7 +28,7 @@
 	const { resolveText } = $derived(createResolvers(variableProcessor));
 
 	// Resolved props
-	const src = $derived(sanitizeUrl(resolveText(props.src)));
+	const src = $derived(resolveAuthorUrl(sanitizeUrl(resolveText(props.src))));
 	const height = $derived(props.height);
 	const attrs = $derived(safeIframeAttrs(props.attrs));
 </script>
