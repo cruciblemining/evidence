@@ -28,10 +28,12 @@ export default defineConfig(
 			// Allow void type in all contexts
 			'@typescript-eslint/no-invalid-void-type': 'off',
 
-			// Match Studio: theme CSS is injected via {@html}, and the app navigates
-			// with goto()/href links without the resolve() helper.
-			'svelte/no-at-html-tags': 'off',
-			'svelte/no-navigation-without-resolve': 'off'
+			// Match Studio: theme CSS is injected via {@html}.
+			'svelte/no-at-html-tags': 'off'
+			// svelte/no-navigation-without-resolve stays on (recommended): app links
+			// and goto() go through resolve() from $app/paths so builds with
+			// EVIDENCE_BASE_PATH stay under the base. It only sees string literals
+			// and never checks fetch(), so computed URLs still need care.
 		}
 	},
 	{

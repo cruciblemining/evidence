@@ -35,6 +35,8 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
+	import { base, resolve } from '$app/paths';
+	import { reportFilename } from '$lib/report-filename';
 	import { onMount } from 'svelte';
 	import { generateThemeCSS } from '@evidence/core/theme/theme-css-helper';
 	import { setThemeContext } from '@evidence/core/theme/theme.context.svelte';
@@ -55,7 +57,7 @@
 	$effect(() => localeContext.updateLanguage(data.currentLanguage));
 	const themeCSS = $derived(generateThemeCSS(data.resolvedTheme));
 
-	const isLoginPage = $derived(page.url.pathname === '/login');
+	const isLoginPage = $derived(page.url.pathname === resolve('/login'));
 	const pageDownloads = $derived(page.data.markdown?.pageSettings?.downloads);
 	const canDownloadPdf = $derived(isPageDownloadEnabled(pageDownloads, 'pdf'));
 	const canDownloadImage = $derived(isPageDownloadEnabled(pageDownloads, 'image'));
@@ -78,7 +80,7 @@
 		if (data.isServe) return;
 		const interval = setInterval(async () => {
 			try {
-				const res = await fetch('/api/project-changed');
+				const res = await fetch(resolve('/api/project-changed'));
 				if (!res.ok) return;
 				const { changed } = await res.json();
 				if (changed) invalidateAll();
@@ -112,7 +114,7 @@
 		if (orgId === data.organizationId || switchingOrg) return;
 		switchingOrg = orgId;
 		try {
-			const response = await fetch('/api/switch-org', {
+			const response = await fetch(resolve('/api/switch-org'), {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ organizationId: orgId })
@@ -150,8 +152,7 @@
 	}
 
 	function currentReportFilename(): string {
-		const slug = page.url.pathname === '/' ? 'home' : page.url.pathname.replace(/^\//, '');
-		return slug.replace(/\//g, '-') || 'report';
+		return reportFilename(page.url.pathname, base);
 	}
 
 	// Capture the rendered report DOM client-side; mirrors the published kebab.
@@ -207,7 +208,7 @@
 				class="**:data-[sidebar=sidebar]:bg-background **:data-[sidebar=sidebar]:border-0 [&>div:not([data-sidebar=sidebar])]:border-r-0"
 			>
 				<Sidebar.Header class="h-12 justify-center">
-					<a href="/" class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight">
+					<a href={resolve('/')} class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight">
 						<p class="text-base font-medium">{orgDisplayName ?? 'Evidence'}</p>
 					</a>
 				</Sidebar.Header>
