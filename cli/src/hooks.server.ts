@@ -25,6 +25,7 @@ const STATIC_CONTENT_TYPES: Record<string, string> = {
 	'.woff2': 'font/woff2',
 	'.csv': 'text/csv',
 	'.json': 'application/json',
+	'.geojson': 'application/geo+json',
 	'.txt': 'text/plain'
 };
 
