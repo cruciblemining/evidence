@@ -2,6 +2,7 @@
 	import SandboxFrame from '../../../sandbox/SandboxFrame.svelte';
 	import type { SandboxLogEntry } from '../../../sandbox/log-protocol';
 	import { SANDBOX_RUNTIME_PATH } from './sandbox-srcdoc';
+	import { sandboxRuntimeUrl } from '../../../sandbox/runtime-url';
 	import { buildMapSandboxCsp } from './map-csp';
 	import {
 		SANDBOX_MESSAGE_SOURCE,
@@ -73,11 +74,7 @@
 			? crypto.randomUUID()
 			: `cm-${Math.random().toString(36).slice(2)}`;
 
-	const runtimeUrl = $derived(
-		typeof window !== 'undefined'
-			? `${window.location.origin}${SANDBOX_RUNTIME_PATH}?v=${SANDBOX_PROTOCOL_VERSION}`
-			: ''
-	);
+	const runtimeUrl = $derived(sandboxRuntimeUrl(SANDBOX_RUNTIME_PATH, SANDBOX_PROTOCOL_VERSION));
 
 	const init = $derived<InitMessage>({
 		type: 'init',
