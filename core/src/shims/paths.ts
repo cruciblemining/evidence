@@ -6,7 +6,10 @@
  * replace the module:
  *
  *   vi.mock('$app/paths', async () =>
- *     (await import('@evidence/core/shims/paths')).createPaths('/reports'));
+ *     (await vi.importActual<PathsShim>('$app/paths')).createPaths('/reports'));
+ *
+ * (Import the actual module, not the shim file by path: the alias makes them
+ * the same module id, so a path import would get the mock itself.)
  */
 
 type Base = '' | `/${string}`;

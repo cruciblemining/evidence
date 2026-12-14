@@ -12,6 +12,7 @@ import pc, { createColors } from 'picocolors';
 import type { Server as ServerType } from '@sveltejs/kit';
 import type { SSRManifest } from '@sveltejs/kit';
 import { printResult, resolveFormat, type OutputOptions } from './output.ts';
+import { BASE_PATH } from './build-info.ts';
 
 interface ValidateOptions {
 	output: OutputOptions;
@@ -55,14 +56,15 @@ function buildQuery(pathArg: string | undefined, progress: boolean): string {
 	return qs ? `?${qs}` : '';
 }
 
-async function fetchValidation(pathArg: string | undefined, progress: boolean): Promise<ValidateResult> {
+async function fetchValidation(
+	pathArg: string | undefined,
+	progress: boolean
+): Promise<ValidateResult> {
 	const query = buildQuery(pathArg, progress);
 	// Running from source (`bun cli/index.ts`) has no built server bundle, so
 	// load the endpoint through Vite; the compiled binary uses the built server.
 	const isSource = path.basename(process.execPath).startsWith('bun');
-	const response = isSource
-		? await respondViaVite(query)
-		: await respondViaBuiltServer(query);
+	const response = isSource ? await respondViaVite(query) : await respondViaBuiltServer(query);
 
 	if (!response.ok) {
 		console.error(`  Validation request failed: ${response.status} ${response.statusText}`);
@@ -82,7 +84,7 @@ async function respondViaBuiltServer(query: string): Promise<Response> {
 	const svelteKitServer = new Server(manifest);
 	await svelteKitServer.init({ env: Bun.env as Record<string, string> });
 
-	return svelteKitServer.respond(new Request(`http://localhost/api/validate${query}`), {
+	return svelteKitServer.respond(new Request(`http://localhost${BASE_PATH}/api/validate${query}`), {
 		getClientAddress: () => '127.0.0.1'
 	});
 }
@@ -107,7 +109,7 @@ async function respondViaVite(query: string): Promise<Response> {
 			logLevel: 'warn'
 		});
 		const mod = await vite.ssrLoadModule('/src/routes/api/validate/+server.ts');
-		return await mod.GET({ url: new URL(`http://localhost/api/validate${query}`) });
+		return await mod.GET({ url: new URL(`http://localhost${BASE_PATH}/api/validate${query}`) });
 	} finally {
 		await vite?.close();
 		process.chdir(originalCwd);

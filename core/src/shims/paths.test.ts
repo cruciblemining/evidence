@@ -11,7 +11,7 @@ describe('$app/paths shim', () => {
 	it('can be overridden with vi.mock to a /reports base', async () => {
 		vi.resetModules();
 		vi.doMock('$app/paths', async () =>
-			(await import('./paths.ts')).createPaths('/reports')
+			(await vi.importActual<typeof import('./paths.ts')>('$app/paths')).createPaths('/reports')
 		);
 		const { base, resolve, asset } = await import('$app/paths');
 		expect(base).toBe('/reports');

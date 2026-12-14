@@ -28,7 +28,9 @@ describe('normaliseBasePath', () => {
 		'/.'
 	])('rejects %j with a message naming the variable and value', (input) => {
 		expect(() => normaliseBasePath(input)).toThrow(
-			new RegExp(`EVIDENCE_BASE_PATH.*${JSON.stringify(input).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+			new RegExp(
+				`EVIDENCE_BASE_PATH.*${JSON.stringify(input).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`
+			)
 		);
 	});
 });
