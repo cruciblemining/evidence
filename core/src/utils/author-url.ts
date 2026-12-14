@@ -19,6 +19,17 @@
  */
 import { base } from '$app/paths';
 
+/**
+ * The configured base path (`''` at root). Use this, not `base`, wherever the
+ * base is compared or prepended. Root builds keep SvelteKit's default
+ * `paths.relative: true`, under which `base` is `.` or `..` during SSR; base
+ * builds set `relative: false`, so a configured base is always absolute. A
+ * relative `base` therefore means a root build.
+ */
+export function appBase(): '' | `/${string}` {
+	return base.startsWith('/') ? (base as `/${string}`) : '';
+}
+
 function isRootRelativeUrl(url: string): boolean {
 	return url.startsWith('/') && !url.startsWith('//');
 }
@@ -26,6 +37,7 @@ function isRootRelativeUrl(url: string): boolean {
 export function resolveAuthorUrl(url: string): string;
 export function resolveAuthorUrl(url: string | undefined): string | undefined;
 export function resolveAuthorUrl(url: string | undefined): string | undefined {
-	if (!url || !base || !isRootRelativeUrl(url)) return url;
-	return base + url;
+	const prefix = appBase();
+	if (!url || !prefix || !isRootRelativeUrl(url)) return url;
+	return prefix + url;
 }

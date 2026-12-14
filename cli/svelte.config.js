@@ -16,10 +16,13 @@ const config = {
 			binaryName: 'evidence',
 			out: 'dist'
 		}),
-		// Absolute paths in every build: with the default `relative: true`,
-		// resolve() returns `./x` / `../x` during SSR, which would change root
-		// build hrefs and break string comparisons against page.url.pathname.
-		paths: { base: /** @type {'' | `/${string}`} */ (basePath), relative: false },
+		// Base builds use absolute paths, so `base` and resolve() match
+		// page.url.pathname in SSR and on the client. Root builds keep the
+		// default (relative SSR URLs, as before base-path support); code that
+		// compares against the base reads it through appBase() in core.
+		paths: basePath
+			? { base: /** @type {`/${string}`} */ (basePath), relative: false }
+			: { base: '' },
 		alias: {
 			'@evidence/core': path.resolve('../core/src'),
 			'@evidence/core/*': path.resolve('../core/src/*'),

@@ -35,7 +35,8 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
-	import { base, resolve } from '$app/paths';
+	import { resolve } from '$app/paths';
+	import { appBase } from '@evidence/core/utils/author-url';
 	import { reportFilename } from '$lib/report-filename';
 	import { stripBase } from '$cli/base-path-url';
 	import { onMount } from 'svelte';
@@ -58,7 +59,7 @@
 	$effect(() => localeContext.updateLanguage(data.currentLanguage));
 	const themeCSS = $derived(generateThemeCSS(data.resolvedTheme));
 
-	const isLoginPage = $derived(page.url.pathname === resolve('/login'));
+	const isLoginPage = $derived(stripBase(page.url.pathname, appBase()) === '/login');
 	const pageDownloads = $derived(page.data.markdown?.pageSettings?.downloads);
 	const canDownloadPdf = $derived(isPageDownloadEnabled(pageDownloads, 'pdf'));
 	const canDownloadImage = $derived(isPageDownloadEnabled(pageDownloads, 'image'));
@@ -78,7 +79,7 @@
 	setPageListContext(async () =>
 		navTreeToPageEntries(navTree, null).map((p) => ({
 			...p,
-			path: stripBase(p.path, base) ?? p.path
+			path: stripBase(p.path, appBase()) ?? p.path
 		}))
 	);
 
@@ -160,7 +161,7 @@
 	}
 
 	function currentReportFilename(): string {
-		return reportFilename(page.url.pathname, base);
+		return reportFilename(page.url.pathname, appBase());
 	}
 
 	// Capture the rendered report DOM client-side; mirrors the published kebab.

@@ -60,3 +60,28 @@ describe('resolveAuthorUrl, root build', () => {
 		}
 	);
 });
+
+// Root builds keep SvelteKit's `paths.relative: true`, so during SSR `base` is
+// `.` or `..`. That must read as no base, not as a prefix.
+describe('relative SSR base in a root build', () => {
+	async function loadRelative(base: '.' | '..') {
+		vi.resetModules();
+		vi.doMock('$app/paths', async () => ({
+			...(await vi.importActual<PathsShim>('$app/paths')).createPaths(''),
+			base
+		}));
+		return import('./author-url');
+	}
+
+	it.each(['.', '..'] as const)('base %s: appBase is empty, URLs unchanged', async (base) => {
+		const { appBase, resolveAuthorUrl } = await loadRelative(base);
+		expect(appBase()).toBe('');
+		expect(resolveAuthorUrl('/detail')).toBe('/detail');
+		expect(resolveAuthorUrl('/logo.png')).toBe('/logo.png');
+	});
+
+	it('base /reports: appBase is /reports', async () => {
+		const { appBase } = await load('/reports');
+		expect(appBase()).toBe('/reports');
+	});
+});
