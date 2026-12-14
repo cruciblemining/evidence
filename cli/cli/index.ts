@@ -456,8 +456,7 @@ try {
 			// EVIDENCE_SERVE is read by the embedded SvelteKit app (hooks, routes,
 			// layout data) to strip dev machinery and enforce hardened behavior.
 			process.env.EVIDENCE_SERVE = '1';
-			const isSource = isSourceRun();
-			if (isSource) {
+			if (isSourceRun()) {
 				console.error('  ✗ serve is only available in the compiled CLI binary.');
 				process.exit(1);
 			}

@@ -19,7 +19,7 @@
  */
 import { base } from '$app/paths';
 
-export function isRootRelativeUrl(url: string): boolean {
+function isRootRelativeUrl(url: string): boolean {
 	return url.startsWith('/') && !url.startsWith('//');
 }
 

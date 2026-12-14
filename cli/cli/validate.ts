@@ -64,8 +64,7 @@ async function fetchValidation(
 	const query = buildQuery(pathArg, progress);
 	// Running from source (`bun cli/index.ts`) has no built server bundle, so
 	// load the endpoint through Vite; the compiled binary uses the built server.
-	const isSource = isSourceRun();
-	const response = isSource ? await respondViaVite(query) : await respondViaBuiltServer(query);
+	const response = isSourceRun() ? await respondViaVite(query) : await respondViaBuiltServer(query);
 
 	if (!response.ok) {
 		console.error(`  Validation request failed: ${response.status} ${response.statusText}`);
