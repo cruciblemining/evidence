@@ -168,9 +168,10 @@ async function discoverAssets(clientDir, prerenderedDir) {
 
 /**
  * @param {Array<{filePath: string, routePath: string, varName: string, isPrerendered: boolean}>} assets
+ * @param {boolean} unpacked
  * @returns {string}
  */
-function generateAssetImports(assets) {
+function generateAssetImports(assets, unpacked) {
 	const imports = assets
 		.map((asset) => {
 			const treeDir = asset.isPrerendered ? 'prerendered' : 'client';
@@ -181,16 +182,21 @@ function generateAssetImports(assets) {
 		})
 		.join('\n');
 
+	// In a compiled binary a file import is a path into the embedded filesystem.
+	// In an unpacked bundle it's a path relative to the bundle directory, but the
+	// CLI chdirs into the project, so resolve it against the bundle's own dir.
+	const pathExpr = (varName) => (unpacked ? `resolvePath(import.meta.dir, ${varName})` : varName);
+
 	const mapEntries = assets
 		.map(
 			(asset) =>
-				`  ["${asset.routePath}", { path: ${asset.varName}, type: "${mimeFor(asset.routePath)}", gzipped: ${asset.gzipped ? 'true' : 'false'} }]`
+				`  ["${asset.routePath}", { path: ${pathExpr(asset.varName)}, type: "${mimeFor(asset.routePath)}", gzipped: ${asset.gzipped ? 'true' : 'false'} }]`
 		)
 		.join(',\n');
 
 	return `// Auto-generated asset imports - DO NOT EDIT
 // @ts-nocheck
-export interface EmbeddedAsset {
+${unpacked ? 'import { resolve as resolvePath } from "node:path";\n' : ''}export interface EmbeddedAsset {
 	path: string;
 	type: string;
 	gzipped: boolean;
@@ -243,6 +249,10 @@ export default function adapter(options = {}) {
 				...options,
 				target: options.target || targetFromEnv
 			};
+			// Unpacked mode (container image): a plain Bun bundle in <out>/app
+			// instead of a compiled binary, with assets as ordinary files that are
+			// not gzipped, so the image entrypoint can rewrite the base path in them.
+			const unpacked = process.env.EVIDENCE_BUILD_UNPACKED === '1';
 
 			// Clean and create directories
 			builder.rimraf(BUILD_DIR);
@@ -263,7 +273,7 @@ export default function adapter(options = {}) {
 			builder.log.success('CLI template copied');
 
 			const basePath = builder.config.kit.paths.base;
-			await writeBuildInfo(join(BUILD_DIR, 'temp-cli'), { basePath, unpacked: false });
+			await writeBuildInfo(join(BUILD_DIR, 'temp-cli'), { basePath, unpacked });
 			builder.log.success(`Build info written (base path: ${basePath || '/'})`);
 
 			// Generate manifest
@@ -277,11 +287,11 @@ export default function adapter(options = {}) {
 				join(BUILD_DIR, 'client'),
 				join(BUILD_DIR, 'prerendered')
 			);
-			const savedBytes = await compressAssets(assets, BUILD_DIR);
-			builder.log.success(
-				`Assets gzipped (${(savedBytes / (1024 * 1024)).toFixed(1)} MB saved)`
-			);
-			const assetImports = generateAssetImports(assets);
+			if (!unpacked) {
+				const savedBytes = await compressAssets(assets, BUILD_DIR);
+				builder.log.success(`Assets gzipped (${(savedBytes / (1024 * 1024)).toFixed(1)} MB saved)`);
+			}
+			const assetImports = generateAssetImports(assets, unpacked);
 			await writeFile(join(BUILD_DIR, 'temp-cli', 'assets.generated.ts'), assetImports, 'utf-8');
 			builder.log.success(`Asset imports generated (${assets.length} files)`);
 
@@ -291,12 +301,13 @@ export default function adapter(options = {}) {
 				? opts.target.startsWith('windows-')
 				: process.platform === 'win32';
 			const outFile = join(opts.out, opts.binaryName + (isWindows ? '.exe' : ''));
+			const outDir = join(opts.out, 'app');
 
 			// Databricks kernel (CLI is Thrift-only) and vite (source-mode only) never load from the binary.
 			// `svelte` condition: some Svelte libraries (e.g. runed 0.28) export nothing else.
 			const bunArgs = [
 				'build',
-				'--compile',
+				...(unpacked ? ['--target=bun'] : ['--compile']),
 				'--minify',
 				'--conditions=svelte',
 				'--external',
@@ -304,10 +315,15 @@ export default function adapter(options = {}) {
 				'--external',
 				'vite'
 			];
-			if (opts.target) bunArgs.push(`--target=${TARGETS_MAP[opts.target]}`);
-			bunArgs.push(entryPoint, '--outfile', outFile);
+			if (opts.target && !unpacked) bunArgs.push(`--target=${TARGETS_MAP[opts.target]}`);
+			bunArgs.push(entryPoint, ...(unpacked ? ['--outdir', outDir] : ['--outfile', outFile]));
 			const result = spawnSync('bun', bunArgs, { stdio: 'inherit' });
 			if (result.status !== 0) throw new Error(`bun build exited with code ${result.status}`);
+
+			if (unpacked) {
+				builder.log.success(`Unpacked bundle written: ${outDir} (run: bun ${outDir}/index.js)`);
+				return;
+			}
 
 			const stats = await stat(outFile);
 			const sizeMb = (stats.size / (1024 * 1024)).toFixed(1);

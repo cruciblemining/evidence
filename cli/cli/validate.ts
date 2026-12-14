@@ -13,6 +13,7 @@ import type { Server as ServerType } from '@sveltejs/kit';
 import type { SSRManifest } from '@sveltejs/kit';
 import { printResult, resolveFormat, type OutputOptions } from './output.ts';
 import { BASE_PATH } from './build-info.ts';
+import { isSourceRun } from './run-mode.ts';
 
 interface ValidateOptions {
 	output: OutputOptions;
@@ -63,7 +64,7 @@ async function fetchValidation(
 	const query = buildQuery(pathArg, progress);
 	// Running from source (`bun cli/index.ts`) has no built server bundle, so
 	// load the endpoint through Vite; the compiled binary uses the built server.
-	const isSource = path.basename(process.execPath).startsWith('bun');
+	const isSource = isSourceRun();
 	const response = isSource ? await respondViaVite(query) : await respondViaBuiltServer(query);
 
 	if (!response.ok) {

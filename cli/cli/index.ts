@@ -6,6 +6,7 @@
 import path from 'node:path';
 import { parseArgs, showHelp, showVersion, showDefault, BANNER, VERSION } from './args.ts';
 import { hasConnectionYaml } from './server.shared.ts';
+import { isSourceRun } from './run-mode.ts';
 import {
 	login,
 	logout,
@@ -427,10 +428,8 @@ try {
 			console.log(BANNER);
 			// No auth gate: pages render without data, and queries degrade to a
 			// per-query error when unauthenticated — login isn't forced to start.
-			// Detect whether we're the compiled binary or running from source.
-			// The compiled bundle has process.execPath pointing at itself; running
-			// from source via `bun cli/index.ts` has it pointing at the bun runtime.
-			const isSource = path.basename(process.execPath).startsWith('bun');
+			// Detect whether we're a build (binary or unpacked bundle) or source.
+			const isSource = isSourceRun();
 			const open = args.open ?? !isSource;
 			if (isSource) {
 				const { startDevServer } = await import('./server.dev.ts');
@@ -457,7 +456,7 @@ try {
 			// EVIDENCE_SERVE is read by the embedded SvelteKit app (hooks, routes,
 			// layout data) to strip dev machinery and enforce hardened behavior.
 			process.env.EVIDENCE_SERVE = '1';
-			const isSource = path.basename(process.execPath).startsWith('bun');
+			const isSource = isSourceRun();
 			if (isSource) {
 				console.error('  ✗ serve is only available in the compiled CLI binary.');
 				process.exit(1);
