@@ -1,4 +1,4 @@
-<!-- Fork-only (jjsmackay/evidence): kept out of docs/ so upstream's pages stay untouched. -->
+<!-- Fork-only (cruciblemining/evidence): kept out of docs/ so upstream's pages stay untouched. -->
 
 # Serving under a sub-path
 
@@ -8,14 +8,14 @@ By default the app is served at the root of its host (`https://example.com/`). T
 
 ## With the container image
 
-The `ghcr.io/jjsmackay/evidence-serve` image reads `EVIDENCE_BASE_PATH` when the container starts, so changing it needs a restart, not a rebuild. Left unset, the app is served at `/`.
+The `ghcr.io/cruciblemining/evidence-serve` image reads `EVIDENCE_BASE_PATH` when the container starts, so changing it needs a restart, not a rebuild. Left unset, the app is served at `/`.
 
 `compose.yml`:
 
 ```yaml
 services:
   evidence:
-    image: ghcr.io/jjsmackay/evidence-serve:latest
+    image: ghcr.io/cruciblemining/evidence-serve:latest
     environment:
       EVIDENCE_BASE_PATH: /reports
       EVIDENCE_BASIC_USER: reports
