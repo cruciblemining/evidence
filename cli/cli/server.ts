@@ -8,13 +8,10 @@ import { execPath } from 'process';
 import { warnIfStudioUnreachable, describeDevMode, openBrowser } from './server.shared.ts';
 // Auth logic shared with the SvelteKit hook (SSR/API traffic); the static
 // branch below returns before SvelteKit runs, so it must check independently.
-import {
-	authDisabled,
-	checkBasicAuth,
-	guardHost,
-	LOCAL_HOSTS,
-	SERVE_HARDENED_HEADERS
-} from './basic-auth.ts';
+import { authDisabled, guardHost, LOCAL_HOSTS } from './basic-auth.ts';
+import { stripBase } from './base-path-url.ts';
+import { BASE_PATH } from './build-info.ts';
+import { createRequestHandler } from './request-handler.ts';
 import { track } from './telemetry.ts';
 
 // @ts-expect-error - generated at build time
@@ -115,18 +112,25 @@ async function handleStaticRequest(req: Request): Promise<Response | null> {
 		'Cache-Control': 'max-age=0, must-revalidate'
 	});
 
+	// The one place that maps request paths to embedded files under a base
+	// path. assetMap keys stay base-free (`/_app/...`, `/fonts/...`) because
+	// builder.writeClient copies the client output without the base, so the
+	// base is stripped here, at lookup time, rather than baked into the keys.
+	const assetPath = stripBase(url.pathname, BASE_PATH);
+	if (assetPath === null) return null;
+
 	// Check prerendered routes
 	if (prerenderedRoutes.includes(url.pathname)) {
-		const htmlPath = url.pathname === '/' ? '/index.html' : `${url.pathname}.html`;
+		const htmlPath = assetPath === '/' ? '/index.html' : `${assetPath}.html`;
 		const htmlFile = await getFile(htmlPath);
 		if (htmlFile)
 			return respondWithFile({ ...htmlFile, type: htmlFile.type || 'text/html' }, req, headers);
 	}
 
 	// Check static assets
-	const assetFile = await getFile(url.pathname);
+	const assetFile = await getFile(assetPath);
 	if (assetFile) {
-		if (url.pathname.startsWith(`/${manifest.appDir}/immutable/`)) {
+		if (assetPath.startsWith(`/${manifest.appDir}/immutable/`)) {
 			headers.set('Cache-Control', 'public, max-age=31536000, immutable');
 		}
 		return respondWithFile(assetFile, req, headers);
@@ -188,6 +192,18 @@ export async function startServer(options: ServerOptions): Promise<void> {
 	// managed engine is actually in play (no connection.yaml).
 	if (!isServe) await warnIfStudioUnreachable();
 
+	const handleRequest = createRequestHandler<Bun.Server<undefined>>({
+		isServe,
+		base: BASE_PATH,
+		serveStatic: handleStaticRequest,
+		respond: (req, bunServer) =>
+			svelteKitServer.respond(req, {
+				getClientAddress() {
+					return bunServer.requestIP(req)?.address || '127.0.0.1';
+				}
+			})
+	});
+
 	let server!: ReturnType<typeof Bun.serve>;
 	let actualPort = port;
 	const MAX_PORT_ATTEMPTS = 10;
@@ -199,34 +215,7 @@ export async function startServer(options: ServerOptions): Promise<void> {
 				hostname: host,
 				idleTimeout: 255,
 
-				fetch: guardHost(host, async (req: Request, bunServer) => {
-					// Serve mode: basic auth must cover static responses too — Bun's
-					// static branch returns before SvelteKit hooks run.
-					if (isServe && !checkBasicAuth(req.headers.get('authorization'))) {
-						return new Response('Unauthorized', {
-							status: 401,
-							headers: { 'WWW-Authenticate': 'Basic realm="evidence"' }
-						});
-					}
-
-					// Try static assets first
-					const staticResponse = await handleStaticRequest(req);
-					if (staticResponse) {
-						if (isServe) {
-							for (const [k, v] of Object.entries(SERVE_HARDENED_HEADERS)) {
-								staticResponse.headers.set(k, v);
-							}
-						}
-						return staticResponse;
-					}
-
-					// Fall through to SvelteKit SSR
-					return await svelteKitServer.respond(req, {
-						getClientAddress() {
-							return bunServer.requestIP(req)?.address || '127.0.0.1';
-						}
-					});
-				}),
+				fetch: guardHost(host, handleRequest),
 
 				error(e: Error) {
 					console.error('Server error:', e);
@@ -249,7 +238,7 @@ export async function startServer(options: ServerOptions): Promise<void> {
 		}
 	}
 
-	const url = `http://localhost:${server.port}`;
+	const url = `http://localhost:${server.port}${BASE_PATH ? `${BASE_PATH}/` : ''}`;
 	console.log(`  Ready at ${url}\n`);
 	if (isServe) {
 		console.log(

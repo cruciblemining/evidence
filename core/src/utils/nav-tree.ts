@@ -8,6 +8,7 @@
  */
 
 import { deslugify } from './deslugify';
+import { resolveAuthorUrl } from './author-url';
 import type { HtmlPageEntry } from '../user-components/tags/html/sandbox/html-protocol';
 
 /**
@@ -121,6 +122,9 @@ export interface FlatNavItem {
  * by their first path segment into a directory, mirroring the two-level
  * model the published sidebar uses. Items are emitted in the order given, so
  * the caller is responsible for sorting (e.g. by `sidebar_position`) first.
+ *
+ * Hrefs carry the app's base path (if any), so they compare equal to
+ * `page.url.pathname` for the sidebar's active state.
  */
 export function buildNavTreeFromFlat(items: FlatNavItem[]): NavTree {
 	const rootPages: NavPage[] = [];
@@ -133,7 +137,7 @@ export function buildNavTreeFromFlat(items: FlatNavItem[]): NavTree {
 	const seenHrefs = new Set<string>();
 
 	for (const item of items) {
-		const href = item.isHome ? '/' : `/${item.slug}`;
+		const href = resolveAuthorUrl(item.isHome ? '/' : `/${item.slug}`);
 		if (seenHrefs.has(href)) continue;
 		seenHrefs.add(href);
 		const segments = item.slug.split('/');

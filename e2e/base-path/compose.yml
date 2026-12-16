@@ -1,0 +1,41 @@
+# Stack for one e2e target: Postgres, the app under test, and nginx in front.
+# Combined with compose.binary.yml or compose.image.yml (see stack.ts), and run
+# under a per-target project name with E2E_PORT / E2E_DEV_PORT set.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: evidence
+      POSTGRES_PASSWORD: evidence
+      POSTGRES_DB: evidence
+    volumes:
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # TCP, not the socket: the init-time server listens on the socket only,
+      # so this passes once init.sql has run and the real server is up.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'evidence', '-d', 'evidence']
+      interval: 1s
+      timeout: 3s
+      retries: 60
+
+  app:
+    environment:
+      EVIDENCE_BASIC_USER: e2e
+      EVIDENCE_BASIC_PASSWORD: e2e-password
+      EVIDENCE_TELEMETRY_DISABLED: '1'
+      HOME: /tmp
+    volumes:
+      - ./fixture:/project:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - '127.0.0.1:${E2E_PORT:?}:8080'
+    depends_on:
+      - app

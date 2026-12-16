@@ -28,6 +28,7 @@ import {
 	type CrossFilterSourceColumn
 } from '../../../../cross-filter/cross-filter-binding.svelte';
 import { getLabelPoint } from './label-points';
+import { resolveAuthorUrl } from '../../../../utils/author-url';
 import { formatValue } from '../../../formatValue';
 
 const FILL_OPACITY = 0.7;
@@ -266,7 +267,8 @@ export class AreaLayerModel {
 			if (!props.geojson_id) {
 				throw new Error('geojson_id is required when using geojson_url');
 			}
-			geojsonUrl = props.geojson_url;
+			// A project static/ file (/regions.geojson) sits under the app's base path.
+			geojsonUrl = resolveAuthorUrl(props.geojson_url);
 			geojsonIdConfig = props.geojson_id; // can be string or array
 		}
 

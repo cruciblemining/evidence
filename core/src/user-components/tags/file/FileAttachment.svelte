@@ -9,6 +9,7 @@
 	import { VariableProcessor } from '../../../filter-variables/VariableProcessor';
 	import { createResolvers } from '../../common/use-variable-processing';
 	import { sanitizeUrl } from '../../common/transform-internal-link';
+	import { resolveAuthorUrl } from '../../../utils/author-url';
 	import {
 		expandFileUrl,
 		fileNameFromUrl,
@@ -62,7 +63,7 @@
 			const proxied = expandFileUrl(rawUrl, name) ?? '';
 			return assetDelivery ? assetDelivery.authorize(proxied) : proxied;
 		}
-		return sanitizeUrl(rawUrl);
+		return resolveAuthorUrl(sanitizeUrl(rawUrl));
 	});
 
 	const icons = {

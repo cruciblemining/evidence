@@ -16,6 +16,7 @@
 	 */
 	import SandboxFrame from '../../../sandbox/SandboxFrame.svelte';
 	import { SANDBOX_RUNTIME_PATH } from './sandbox-srcdoc';
+	import { sandboxRuntimeUrl } from '../../../sandbox/runtime-url';
 	import { buildHtmlSandboxCsp } from './html-csp';
 	import {
 		HTML_SANDBOX_MESSAGE_SOURCE,
@@ -109,9 +110,7 @@
 			: `html-${Math.random().toString(36).slice(2)}`;
 
 	const runtimeUrl = $derived(
-		typeof window !== 'undefined'
-			? `${window.location.origin}${SANDBOX_RUNTIME_PATH}?v=${HTML_SANDBOX_PROTOCOL_VERSION}`
-			: ''
+		sandboxRuntimeUrl(SANDBOX_RUNTIME_PATH, HTML_SANDBOX_PROTOCOL_VERSION)
 	);
 
 	// Autosize (no `height=`): the mount area is height:auto so the block tracks

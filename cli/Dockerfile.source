@@ -1,0 +1,57 @@
+# Self-host `evidence serve` image built from this source tree, with the base
+# path (EVIDENCE_BASE_PATH) chosen at container start rather than build time.
+#
+# build:  docker build -t evidence-serve -f cli/Dockerfile.source .
+# run:    docker run --rm -p 3000:3000 \
+#           -e EVIDENCE_BASE_PATH=/reports \
+#           -e EVIDENCE_BASIC_USER=reports \
+#           -e EVIDENCE_BASIC_PASSWORD=changeme \
+#           -v /path/to/project:/project:ro \
+#           evidence-serve
+#
+# Unlike cli/Dockerfile (which downloads a release binary), this builds the app
+# as an unpacked Bun bundle with a sentinel base path. The entrypoint copies it
+# to /tmp and rewrites the sentinel on every start (cli/docker/prepare-app.js),
+# so the root filesystem can be read-only as long as /tmp is writable.
+
+ARG BUN_VERSION=1.3.11
+
+FROM oven/bun:${BUN_VERSION}-slim AS bun
+
+FROM node:24-bookworm AS build
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+RUN corepack enable
+
+WORKDIR /src
+COPY . .
+RUN pnpm install --frozen-lockfile
+
+# Keep in sync with SENTINEL in cli/docker/prepare-app.js.
+RUN EVIDENCE_BUILD_UNPACKED=1 EVIDENCE_BASE_PATH=/__evidence_base_path__ pnpm cli:build
+
+FROM debian:bookworm-slim
+
+# ca-certificates: without CA roots, TLS to the warehouse fails at runtime.
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends ca-certificates \
+	&& rm -rf /var/lib/apt/lists/*
+
+COPY --from=bun /usr/local/bin/bun /usr/local/bin/bun
+COPY --from=build /src/cli/dist/app /opt/evidence/app
+COPY --from=build /src/cli/docker/prepare-app.js /src/cli/docker/entrypoint.sh /opt/evidence/docker/
+COPY --from=build /src/cli/cli/base-path.js /opt/evidence/cli/base-path.js
+
+RUN useradd --create-home --uid 10001 evidence \
+	&& mkdir -p /project \
+	&& chown evidence:evidence /project
+
+USER evidence
+
+WORKDIR /project
+
+EXPOSE 3000
+
+# With no arguments the entrypoint runs
+# `serve --host 0.0.0.0 --no-open --port ${PORT:-3000}`.
+ENTRYPOINT ["/opt/evidence/docker/entrypoint.sh"]

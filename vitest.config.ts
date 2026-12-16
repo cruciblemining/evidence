@@ -19,6 +19,7 @@ export default defineConfig({
 			'$app/environment': path.resolve(import.meta.dirname, './core/src/shims/env.ts'),
 			'$app/state': path.resolve(import.meta.dirname, './core/src/shims/page-state.ts'),
 			'$app/navigation': path.resolve(import.meta.dirname, './core/src/shims/navigation.ts'),
+			'$app/paths': path.resolve(import.meta.dirname, './core/src/shims/paths.ts'),
 			'$env/static/public': path.resolve(import.meta.dirname, './core/src/shims/env-vars.ts'),
 			'$env/dynamic/private': path.resolve(import.meta.dirname, './core/src/shims/env-vars.ts'),
 			'$env/static/private': path.resolve(import.meta.dirname, './core/src/shims/env-vars.ts'),

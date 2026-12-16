@@ -35,6 +35,10 @@
 	import { Toaster, toast } from 'svelte-sonner';
 	import { page } from '$app/state';
 	import { invalidateAll } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { appBase } from '@evidence/core/utils/author-url';
+	import { reportFilename } from '$lib/report-filename';
+	import { stripBase } from '$cli/base-path-url';
 	import { onMount } from 'svelte';
 	import { generateThemeCSS } from '@evidence/core/theme/theme-css-helper';
 	import { setThemeContext } from '@evidence/core/theme/theme.context.svelte';
@@ -55,7 +59,7 @@
 	$effect(() => localeContext.updateLanguage(data.currentLanguage));
 	const themeCSS = $derived(generateThemeCSS(data.resolvedTheme));
 
-	const isLoginPage = $derived(page.url.pathname === '/login');
+	const isLoginPage = $derived(stripBase(page.url.pathname, appBase()) === '/login');
 	const pageDownloads = $derived(page.data.markdown?.pageSettings?.downloads);
 	const canDownloadPdf = $derived(isPageDownloadEnabled(pageDownloads, 'pdf'));
 	const canDownloadImage = $derived(isPageDownloadEnabled(pageDownloads, 'image'));
@@ -70,7 +74,14 @@
 	const fs = createFullscreen();
 
 	const navTree = $derived(buildNavTreeFromFlat(data.navItems));
-	setPageListContext(async () => navTreeToPageEntries(navTree, null));
+	// evidence.pages() paths are project paths: authors pass them to <a href> or
+	// evidence.navigate(), which add the base, so the sidebar's base is removed.
+	setPageListContext(async () =>
+		navTreeToPageEntries(navTree, null).map((p) => ({
+			...p,
+			path: stripBase(p.path, appBase()) ?? p.path
+		}))
+	);
 
 	// Dev poll: user content is read at runtime, not in Vite's module graph, so HMR can't see it.
 	// Serve mode ships immutable content (restart to refresh), so no poll.
@@ -78,7 +89,7 @@
 		if (data.isServe) return;
 		const interval = setInterval(async () => {
 			try {
-				const res = await fetch('/api/project-changed');
+				const res = await fetch(resolve('/api/project-changed'));
 				if (!res.ok) return;
 				const { changed } = await res.json();
 				if (changed) invalidateAll();
@@ -112,7 +123,7 @@
 		if (orgId === data.organizationId || switchingOrg) return;
 		switchingOrg = orgId;
 		try {
-			const response = await fetch('/api/switch-org', {
+			const response = await fetch(resolve('/api/switch-org'), {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ organizationId: orgId })
@@ -150,8 +161,7 @@
 	}
 
 	function currentReportFilename(): string {
-		const slug = page.url.pathname === '/' ? 'home' : page.url.pathname.replace(/^\//, '');
-		return slug.replace(/\//g, '-') || 'report';
+		return reportFilename(page.url.pathname, appBase());
 	}
 
 	// Capture the rendered report DOM client-side; mirrors the published kebab.
@@ -207,7 +217,10 @@
 				class="**:data-[sidebar=sidebar]:bg-background **:data-[sidebar=sidebar]:border-0 [&>div:not([data-sidebar=sidebar])]:border-r-0"
 			>
 				<Sidebar.Header class="h-12 justify-center">
-					<a href="/" class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight">
+					<a
+						href={resolve('/')}
+						class="flex h-8 items-center gap-2 px-4 font-semibold tracking-tight"
+					>
 						<p class="text-base font-medium">{orgDisplayName ?? 'Evidence'}</p>
 					</a>
 				</Sidebar.Header>

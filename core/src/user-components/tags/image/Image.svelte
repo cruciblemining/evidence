@@ -7,6 +7,7 @@
 	import { setupRenderReadiness } from '../../../readiness.svelte';
 	import { ImageModel } from './ImageModel.svelte';
 	import { getModelContext } from '../../model-context.svelte';
+	import { expandImageUrl } from './image-url';
 
 	const props: UserComponentProps<typeof schema> = $props();
 
@@ -19,22 +20,8 @@
 	// third-party iframe can authenticate the image request.
 	const assetDelivery = getAssetDeliveryContext();
 
-	/**
-	 * Expands short evd_ aliases to the authenticated image proxy path.
-	 * Uploaded images are private blobs, only readable via Studio's proxy —
-	 * e.g. evd_<orgId>/abc.png -> /upload-image/<orgId>/abc.png
-	 */
-	function expandImageUrl(url: string | undefined): string | undefined {
-		if (!url) return url;
-		if (url.startsWith('evd_')) {
-			const proxied = `/upload-image/${url.substring(4)}`;
-			return assetDelivery ? assetDelivery.authorize(proxied) : proxied;
-		}
-		return url;
-	}
-
-	const url = $derived(expandImageUrl(model.imageUrl));
-	const dark_url = $derived(expandImageUrl(model.darkImageUrl));
+	const url = $derived(expandImageUrl(model.imageUrl, assetDelivery));
+	const dark_url = $derived(expandImageUrl(model.darkImageUrl, assetDelivery));
 	const description = $derived(model.imageDescription ?? '');
 	const width = $derived(props.max_width);
 	// Gate on queryConfig: an empty-resolving data/column never runs a query, and an

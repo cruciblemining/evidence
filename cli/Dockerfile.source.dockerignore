@@ -1,0 +1,10 @@
+# Build context is the repo root; keep host installs and build output out.
+**/node_modules
+**/.svelte-kit
+cli/dist
+cli/static/sandbox
+cli/src/lib/docs/docs-bundle.generated.ts
+e2e/base-path/playwright-report
+e2e/base-path/test-results
+.git
+.claude

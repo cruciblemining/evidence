@@ -2,7 +2,9 @@ import type { Handle } from '@sveltejs/kit';
 import { stat, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { isServeMode, basicAuthConfigured } from '$lib/server/serve-mode';
+import { base } from '$app/paths';
 import { checkBasicAuth, SERVE_HARDENED_HEADERS } from '$cli/basic-auth';
+import { isServeDisabledPath, stripBase } from '$cli/base-path-url';
 import { getProjectCwd } from '$lib/server/project-cwd';
 
 const STATIC_CONTENT_TYPES: Record<string, string> = {
@@ -23,6 +25,7 @@ const STATIC_CONTENT_TYPES: Record<string, string> = {
 	'.woff2': 'font/woff2',
 	'.csv': 'text/csv',
 	'.json': 'application/json',
+	'.geojson': 'application/geo+json',
 	'.txt': 'text/plain'
 };
 
@@ -64,22 +67,15 @@ async function serveProjectStatic(pathname: string): Promise<Response | null> {
 	}
 }
 
-// Routes that only exist for Studio auth or dev reload — neither can occur in
-// serve mode (serve requires connection.yaml and ships immutable content).
-const SERVE_DISABLED_PATHS = [
-	'/login',
-	'/api/auth/status',
-	'/api/logout',
-	'/api/switch-org',
-	'/api/project-changed'
-];
-
 // Serve-mode perimeter: basic auth gate + hardened headers. All traffic —
 // static assets, SSR pages, and the /api/query SQL relay — flows through
 // hooks, so this is the single choke point.
 export const handle: Handle = async ({ event, resolve }) => {
 	if (event.request.method === 'GET') {
-		const staticResponse = await serveProjectStatic(event.url.pathname);
+		// Project static/ files sit under the base like everything else:
+		// /<base>/logo.png serves static/logo.png.
+		const inside = stripBase(event.url.pathname, base);
+		const staticResponse = inside === null ? null : await serveProjectStatic(inside);
 		if (staticResponse) {
 			if (isServeMode()) {
 				if (basicAuthConfigured() && !checkBasicAuth(event.request.headers.get('authorization'))) {
@@ -97,8 +93,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	if (isServeMode()) {
-		const path = event.url.pathname;
-		if (SERVE_DISABLED_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) {
+		if (isServeDisabledPath(event.url.pathname, base)) {
 			return new Response('Not Found', { status: 404 });
 		}
 

@@ -1,0 +1,13 @@
+{
+	"name": "@evidence/e2e-base-path",
+	"private": true,
+	"type": "module",
+	"description": "End-to-end checks for serving Evidence under a URL prefix (EVIDENCE_BASE_PATH).",
+	"scripts": {
+		"e2e": "node scripts/run.mjs"
+	},
+	"devDependencies": {
+		"@playwright/test": "1.66.0",
+		"@types/node": "^22.20.7"
+	}
+}

@@ -21,6 +21,16 @@ class TestBounds {
 	}
 }
 
+// Mutable base path so the geojson_url tests cover root and base builds.
+const paths = vi.hoisted(() => ({ base: '' }));
+vi.mock('$app/paths', () => ({
+	get base() {
+		return paths.base;
+	},
+	resolve: (p: string) => paths.base + p,
+	asset: (p: string) => paths.base + p
+}));
+
 vi.mock('../map-gl', async () => {
 	const actual = await vi.importActual<typeof import('../map-gl')>('../map-gl');
 	return {
@@ -177,6 +187,23 @@ describe('AreaLayerModel map source integration', () => {
 	afterEach(() => {
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
+		paths.base = '';
+	});
+
+	it.each([
+		['', '/regions.geojson', '/regions.geojson'],
+		['/reports', '/regions.geojson', '/reports/regions.geojson'],
+		['/reports', 'regions.geojson', 'regions.geojson'],
+		['/reports', 'https://example.test/states.json', 'https://example.test/states.json']
+	])('with base %j fetches geojson_url %s from %s', async (base, geojsonUrl, expected) => {
+		paths.base = base;
+		const { model, cleanup } = createModel(() => [{ state: 'California', sales: 1 }], {
+			geojson_url: geojsonUrl
+		});
+		await settleQuery();
+		await model.addToMap(new TestMap() as never, ['#f7fbff', '#08306b'], 'light', 'labels');
+		expect(fetch).toHaveBeenCalledWith(expected);
+		cleanup();
 	});
 
 	it('writes refreshed query values into GeoJSON and removes the rendered source', async () => {

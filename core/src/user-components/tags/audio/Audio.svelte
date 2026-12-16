@@ -6,6 +6,7 @@
 	import { getInlineQueriesContext } from '../../common/inline-queries';
 	import { VariableProcessor } from '../../../filter-variables/VariableProcessor';
 	import { createResolvers } from '../../common/use-variable-processing';
+	import { resolveAuthorUrl } from '../../../utils/author-url';
 
 	let props: UserComponentProps<typeof schema> = $props();
 
@@ -23,7 +24,7 @@
 
 	const { resolveText } = $derived(createResolvers(variableProcessor));
 
-	const url = $derived(resolveText(props.url) ?? props.url);
+	const url = $derived(resolveAuthorUrl(resolveText(props.url) ?? props.url));
 	const title = $derived(resolveText(props.title));
 	const mimeType = $derived(`audio/${props.type ?? 'mpeg'}`);
 </script>

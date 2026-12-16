@@ -3,11 +3,13 @@ import { nodes, tags } from '../index';
 import { textSchema } from './textSchema';
 import { tableSchema } from '../user-components/nodes/table/schema';
 import { headingSchema } from './headingSchema';
+import { imageSchema } from './imageSchema';
 
 const buildNodes = () => ({
 	text: textSchema,
 	table: tableSchema,
 	heading: headingSchema,
+	image: imageSchema,
 	...Object.fromEntries(Object.entries(nodes).map(([name, { schema }]) => [name, schema]))
 });
 const buildTags = () =>

@@ -16,7 +16,8 @@
 		"cli:lint": "pnpm --filter @evidence/cli lint",
 		"cli:test": "pnpm --filter @evidence/cli test",
 		"docs:dev": "cd docs && mint dev",
-		"evd": "bun cli/cli/index.ts --project cli/test-environment"
+		"evd": "bun cli/cli/index.ts --project cli/test-environment",
+		"e2e:base-path": "pnpm --filter @evidence/e2e-base-path run e2e"
 	},
 	"pnpm": {
 		"overrides": {

@@ -7,6 +7,7 @@ import path from 'node:path';
 import { existsSync } from 'node:fs';
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
 import { loadCredentials } from '$lib/auth/credentials.server';
 import { getProjectCwd } from '$lib/server/project-cwd';
 
@@ -18,7 +19,7 @@ export const load: PageServerLoad = async () => {
 	// login — either way there's no reason to sit on the login wall.
 	const hasLocalConnection = existsSync(path.join(getProjectCwd(), 'connection.yaml'));
 	if (credentials?.organizationId || hasLocalConnection) {
-		redirect(302, '/');
+		redirect(302, resolve('/'));
 	}
 
 	return {

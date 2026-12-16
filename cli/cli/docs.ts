@@ -6,6 +6,7 @@
 import type { Server as ServerType } from '@sveltejs/kit';
 import type { SSRManifest } from '@sveltejs/kit';
 import { printResult, resolveFormat, fail, type OutputOptions } from './output.ts';
+import { BASE_PATH } from './build-info.ts';
 
 type DocsOptions = OutputOptions;
 
@@ -34,7 +35,7 @@ async function getServer(): Promise<ServerType> {
 
 async function callRoute(path: string): Promise<Response> {
 	const server = await getServer();
-	const request = new Request(`http://localhost${path}`);
+	const request = new Request(`http://localhost${BASE_PATH}${path}`);
 	return server.respond(request, { getClientAddress: () => '127.0.0.1' });
 }
 
@@ -232,7 +233,9 @@ export async function docs(
 			console.error('    read <path>          Read a documentation page');
 			console.error('');
 			console.error('  Options:');
-			console.error('    --verbose            Force the human-readable view (default at a terminal)');
+			console.error(
+				'    --verbose            Force the human-readable view (default at a terminal)'
+			);
 			console.error('    --format <fmt>       json, ndjson, csv, table');
 			process.exit(1);
 	}

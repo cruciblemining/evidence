@@ -12,6 +12,7 @@ import type {
 	AnyRowType
 } from '@evidence/core/user-components/interfaces/query-service';
 import { dialectFor, type SqlDialect, type WarehouseType } from '@evidence/core/sql-dialect';
+import { resolve } from '$app/paths';
 
 export type ConnectionType = WarehouseType | null;
 
@@ -31,7 +32,7 @@ export class CLIQueryService implements QueryService {
 		opts?: QueryOpts
 	): Promise<QueryResult<RowType>> {
 		try {
-			const response = await fetch('/api/query', {
+			const response = await fetch(resolve('/api/query'), {
 				method: 'POST',
 				headers: { 'Content-Type': 'application/json' },
 				body: JSON.stringify({ sql }),
