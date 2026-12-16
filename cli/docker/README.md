@@ -55,6 +55,25 @@ server {
 
 Open `http://localhost:8080/reports/`.
 
+### Outbound requests
+
+Apart from your warehouse queries, `serve` makes three kinds of outbound request:
+
+- a check for a newer CLI version, at start
+- anonymous usage telemetry
+- a cloud platform probe by the bundled Snowflake driver, at start and whichever connector you use (`169.254.169.254` and `metadata.google.internal`)
+
+To turn all three off, for example on a network where nothing should call out, set:
+
+```yaml
+environment:
+  EVIDENCE_UPDATE_CHECK_DISABLED: '1'
+  EVIDENCE_TELEMETRY_DISABLED: '1'
+  SNOWFLAKE_DISABLE_PLATFORM_DETECTION: 'true'
+```
+
+Each switch covers only its own request. For the two `EVIDENCE_` switches, empty, `false` and `0` count as unset. The Snowflake one only accepts `true`.
+
 ## With the CLI binary
 
 The CLI binary's base path is fixed when it is built:
