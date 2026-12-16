@@ -9,6 +9,7 @@ import { join } from 'path';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import semver from 'semver';
 import { VERSION } from './args.ts';
+import { isEnvSwitchOn } from './telemetry.ts';
 
 const EVD_DIR = join(homedir(), '.evd');
 const CACHE_FILE = join(EVD_DIR, 'version-cache.json');
@@ -151,12 +152,19 @@ export async function checkVersion(force = false): Promise<VersionCheckResult | 
 	};
 }
 
+/** Covers the startup check only; an explicit `evidence upgrade` still fetches. */
+export function isUpdateCheckDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
+	return isEnvSwitchOn(env.EVIDENCE_UPDATE_CHECK_DISABLED);
+}
+
 /**
  * Run a startup version check. Prints warnings/errors but doesn't block on network.
  * With `exitIfUnsupported: false` a version below the minimum only warns, so a
  * long-running deployment (`serve`) keeps running instead of crash-looping.
  */
 export async function startupVersionCheck({ exitIfUnsupported = true } = {}): Promise<void> {
+	if (isUpdateCheckDisabled()) return;
+
 	const result = await checkVersion();
 	if (!result) return;
 

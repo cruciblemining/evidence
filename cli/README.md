@@ -340,6 +340,12 @@ The CLI reports anonymous usage — to opt out run `evidence telemetry disable`,
 
 Events go to `POST /api/cli/event` in studio (`studio/src/routes/api/cli/event/`), which allow-lists fields and forwards to PostHog. Three rules keep the "unique users" number honest: `serve` runs and the daily `serve_heartbeat` never create a PostHog person (count deployments by `project_id` instead), a machine id that cannot be persisted is sent as `null` rather than a fresh UUID per run, and the first run inside an agent sandbox or container is flagged `sandbox` and recorded personless. Authenticated CLI usage of Studio is captured server-side as `cli_studio_request` in `authenticateCliRequest`, keyed to the user's email and `organization` group, so it is not subject to client opt-out.
 
+## Update check
+
+Most commands, including `serve`, check for a newer CLI version when they start. The version manifest is fetched from Evidence's download host and cached in `~/.evd/version-cache.json` for 12 hours. To turn this off, for example on a network with no outbound access, set `EVIDENCE_UPDATE_CHECK_DISABLED=1`: nothing is fetched, the cache isn't read or written, and you get no warning when a version is out of date or no longer supported. Empty, `false` and `0` leave the check on. `evidence upgrade` still works with it set.
+
+The telemetry switches don't affect the update check, and this one doesn't affect telemetry.
+
 ## License
 
 MIT

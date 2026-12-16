@@ -31,11 +31,14 @@ export function isCI(env: NodeJS.ProcessEnv = process.env): boolean {
 	);
 }
 
+/** Empty, `false` and `0` count as unset, so an unset-looking var never flips a switch. */
+export function isEnvSwitchOn(value: string | undefined): boolean {
+	return value !== undefined && value !== '' && value !== 'false' && value !== '0';
+}
+
 /** `DO_NOT_TRACK` is the cross-tool convention (consoledonottrack.com). */
 export function isTelemetryDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
-	return [env.EVIDENCE_TELEMETRY_DISABLED, env.DO_NOT_TRACK].some(
-		(v) => v !== undefined && v !== '' && v !== 'false' && v !== '0'
-	);
+	return [env.EVIDENCE_TELEMETRY_DISABLED, env.DO_NOT_TRACK].some(isEnvSwitchOn);
 }
 
 export type Agent = 'cursor' | 'claude-code' | 'codex' | 'gemini';
